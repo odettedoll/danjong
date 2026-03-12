@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>단종 — 자규의 울음</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600;700&family=Noto+Sans+KR:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #2c2318;
+    --paper: #f7f2e8;
+    --ivory: #f4ede0;
+    --ivory-dark: #ede3d0;
+    --aged: #e0d4bc;
+    --rust: #8b3a2a;
+    --gold: #9a6f2a;
+    --mist: #7a6e60;
+    --choice-accent: #7a3220;
+    --snow: #faf6ef;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ivory);
+    color: var(--ink);
+    font-family: 'Noto Serif KR', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* === TITLE SCREEN === */
+  #title-screen {
+    position: fixed; inset: 0;
+    background: var(--ivory);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 100;
+    transition: opacity 1.5s ease;
+  }
+  #title-screen.fade-out { opacity: 0; pointer-events: none; }
+
+  .title-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 50% 40%, rgba(139,58,42,0.05) 0%, transparent 70%),
+      radial-gradient(ellipse 100% 60% at 50% 100%, rgba(224,212,188,0.6) 0%, transparent 60%);
+  }
+
+  .ink-brush-line {
+    width: 1px;
+    height: 120px;
+    background: linear-gradient(to bottom, transparent, var(--gold), transparent);
+    margin-bottom: 2rem;
+    animation: brush-in 2s ease forwards;
+    opacity: 0;
+  }
+  @keyframes brush-in {
+    0% { height: 0; opacity: 0; }
+    100% { height: 120px; opacity: 1; }
+  }
+
+  .title-chinese {
+    font-size: clamp(4rem, 12vw, 9rem);
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    color: var(--ink);
+    text-shadow: 2px 4px 20px rgba(139,58,42,0.1);
+    animation: title-reveal 1.5s ease 0.8s both;
+    opacity: 0;
+    line-height: 1;
+  }
+  @keyframes title-reveal {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .title-sub {
+    font-size: clamp(0.8rem, 2vw, 1rem);
+    color: var(--mist);
+    letter-spacing: 0.5em;
+    margin-top: 1.2rem;
+    font-weight: 300;
+    animation: title-reveal 1.5s ease 1.4s both;
+    opacity: 0;
+  }
+
+  .title-tagline {
+    font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+    color: var(--gold);
+    letter-spacing: 0.2em;
+    margin-top: 3rem;
+    animation: title-reveal 1.5s ease 2s both;
+    opacity: 0;
+    font-weight: 300;
+  }
+
+  .start-btn {
+    margin-top: 4rem;
+    padding: 0.9rem 3rem;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Noto Serif KR', serif;
+    font-size: 0.9rem;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    animation: title-reveal 1.5s ease 2.6s both;
+    opacity: 0;
+    transition: all 0.4s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .start-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+    z-index: -1;
+  }
+  .start-btn:hover { color: var(--snow); }
+  .start-btn:hover::before { transform: scaleX(1); }
+
+  .particle {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: float-up linear infinite;
+    opacity: 0;
+  }
+  @keyframes float-up {
+    0% { transform: translateY(0) translateX(0); opacity: 0; }
+    20% { opacity: 0.6; }
+    100% { transform: translateY(-200px) translateX(var(--drift)); opacity: 0; }
+  }
+
+  /* === GAME SCREEN === */
+  #game-screen {
+    display: none;
+    min-height: 100vh;
+    position: relative;
+  }
+  #game-screen.active { display: block; }
+
+  .game-bg {
+    position: fixed; inset: 0;
+    z-index: 0;
+    transition: background 2s ease;
+  }
+
+  /* Scene backgrounds - all ivory-based */
+  .bg-dawn {
+    background:
+      radial-gradient(ellipse 80% 60% at 30% 70%, rgba(185,120,80,0.08) 0%, transparent 60%),
+      linear-gradient(160deg, #f4ede0 0%, #f0e6d2 50%, #ece0ca 100%);
+  }
+  .bg-spring {
+    background:
+      radial-gradient(ellipse 100% 60% at 50% 100%, rgba(120,150,100,0.06) 0%, transparent 60%),
+      linear-gradient(180deg, #f4ede0 0%, #eeeadb 100%);
+  }
+  .bg-night {
+    background:
+      radial-gradient(ellipse 40% 40% at 20% 30%, rgba(139,58,42,0.07) 0%, transparent 60%),
+      linear-gradient(180deg, #f0eadf 0%, #ece3d4 100%);
+  }
+  .bg-ceremony {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 50%, rgba(184,146,42,0.05) 0%, transparent 70%),
+      linear-gradient(180deg, #f5efdf 0%, #f0e8d4 100%);
+  }
+  .bg-rain {
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px, transparent 30px,
+        rgba(100,130,150,0.025) 30px, rgba(100,130,150,0.025) 31px
+      ),
+      linear-gradient(180deg, #eff0ec 0%, #eaecdf 100%);
+  }
+  .bg-exile {
+    background:
+      radial-gradient(ellipse 60% 40% at 50% 80%, rgba(100,130,100,0.07) 0%, transparent 60%),
+      linear-gradient(180deg, #eff0ea 0%, #eaebd8 100%);
+  }
+
+  /* === LAYOUT === */
+  .game-container {
+    position: relative; z-index: 1;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 6rem;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+
+  /* Header / Progress */
+  .chapter-header {
+    display: flex; align-items: center; gap: 1.5rem;
+    padding: 1.5rem 0 2.5rem;
+    border-bottom: 1px solid rgba(154,111,42,0.25);
+    margin-bottom: 2.5rem;
+    opacity: 0;
+    animation: fade-in 1s ease 0.3s forwards;
+  }
+  @keyframes fade-in {
+    to { opacity: 1; }
+  }
+
+  .chapter-icon {
+    font-size: 1.8rem;
+    line-height: 1;
+  }
+
+  .chapter-meta { flex: 1; }
+  .chapter-year {
+    font-size: 0.7rem;
+    color: var(--gold);
+    letter-spacing: 0.4em;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 300;
+    margin-bottom: 0.3rem;
+  }
+  .chapter-title {
+    font-size: clamp(1rem, 3vw, 1.4rem);
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: 0.1em;
+  }
+  .chapter-location {
+    font-size: 0.7rem;
+    color: var(--mist);
+    letter-spacing: 0.3em;
+    margin-top: 0.2rem;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  .progress-bar {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .progress-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(154,111,42,0.2);
+    transition: background 0.5s ease;
+  }
+  .progress-dot.done { background: var(--gold); }
+  .progress-dot.current {
+    background: var(--rust);
+    box-shadow: 0 0 6px rgba(139,58,42,0.4);
+  }
+
+  /* Scene text */
+  .scene-block {
+    opacity: 0;
+    animation: scene-in 1.2s ease 0.6s forwards;
+  }
+  @keyframes scene-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .scene-setting {
+    font-size: 0.75rem;
+    color: var(--mist);
+    letter-spacing: 0.25em;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 300;
+    border-left: 2px solid var(--gold);
+    padding-left: 1rem;
+    margin-bottom: 2rem;
+    line-height: 1.8;
+  }
+
+  .scene-text {
+    font-size: clamp(0.88rem, 2vw, 1rem);
+    line-height: 2.2;
+    color: rgba(44,35,24,0.82);
+    margin-bottom: 1.6rem;
+    font-weight: 300;
+  }
+
+  .dialogue {
+    border-left: 2px solid rgba(139,58,42,0.4);
+    padding: 0.8rem 1.2rem;
+    margin: 1.2rem 0;
+    background: rgba(139,58,42,0.04);
+  }
+  .dialogue-speaker {
+    font-size: 0.72rem;
+    color: var(--rust);
+    letter-spacing: 0.3em;
+    font-family: 'Noto Sans KR', sans-serif;
+    margin-bottom: 0.4rem;
+  }
+  .dialogue-text {
+    font-size: 0.95rem;
+    color: var(--ink);
+    line-height: 2;
+    font-style: italic;
+  }
+
+  .emphasis-text {
+    color: var(--gold);
+    font-size: 0.82rem;
+    letter-spacing: 0.15em;
+    line-height: 2;
+    text-align: center;
+    padding: 1.2rem 0;
+    border-top: 1px solid rgba(154,111,42,0.2);
+    border-bottom: 1px solid rgba(154,111,42,0.2);
+    margin: 1.5rem 0;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 300;
+  }
+
+  /* Choices */
+  .choices-section {
+    margin-top: 2.5rem;
+    opacity: 0;
+    animation: fade-in 1s ease 1.4s forwards;
+  }
+
+  .choices-label {
+    font-size: 0.7rem;
+    color: var(--mist);
+    letter-spacing: 0.4em;
+    margin-bottom: 1.2rem;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  .choice-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: rgba(224,212,188,0.3);
+    border: 1px solid rgba(154,111,42,0.22);
+    color: var(--ink);
+    font-family: 'Noto Serif KR', serif;
+    font-size: 0.88rem;
+    line-height: 1.9;
+    padding: 1.1rem 1.4rem;
+    cursor: pointer;
+    margin-bottom: 0.8rem;
+    transition: all 0.35s ease;
+    position: relative;
+    overflow: hidden;
+    letter-spacing: 0.05em;
+  }
+  .choice-btn::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 0;
+    background: linear-gradient(90deg, rgba(122,50,32,0.07), transparent);
+    transition: width 0.35s ease;
+  }
+  .choice-btn:hover {
+    border-color: var(--rust);
+    background: rgba(224,212,188,0.5);
+  }
+  .choice-btn:hover::before { width: 100%; }
+  .choice-btn .choice-mark {
+    color: var(--rust);
+    font-size: 0.75rem;
+    margin-right: 0.8rem;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  /* Result overlay */
+  .result-block {
+    margin-top: 1.5rem;
+    background: rgba(122,50,32,0.05);
+    border: 1px solid rgba(122,50,32,0.2);
+    border-left: 3px solid var(--rust);
+    padding: 1.6rem 1.8rem;
+    display: none;
+    animation: scene-in 0.8s ease forwards;
+  }
+  .result-block.show { display: block; }
+
+  .result-label {
+    font-size: 0.68rem;
+    color: var(--rust);
+    letter-spacing: 0.4em;
+    margin-bottom: 0.8rem;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .result-text {
+    font-size: 0.88rem;
+    line-height: 2.1;
+    color: rgba(44,35,24,0.82);
+  }
+
+  /* Continue button */
+  .continue-btn {
+    margin-top: 2rem;
+    display: none;
+    align-items: center;
+    gap: 0.8rem;
+    background: transparent;
+    border: none;
+    color: var(--rust);
+    font-family: 'Noto Serif KR', serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    padding: 0.5rem 0;
+  }
+  .continue-btn.show { display: flex; }
+  .continue-btn:hover { color: var(--ink); }
+  .continue-btn::after {
+    content: '→';
+    transition: transform 0.3s ease;
+  }
+  .continue-btn:hover::after { transform: translateX(4px); }
+
+  /* Ending screen */
+  #ending-screen {
+    display: none;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+    background: var(--ivory);
+  }
+  #ending-screen.active { display: block; }
+
+  .ending-container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 8vh 2rem 6rem;
+    text-align: center;
+  }
+
+  .ending-icon { font-size: 3rem; margin-bottom: 2rem; opacity: 0.8; }
+
+  .ending-title {
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--ink);
+    margin-bottom: 1rem;
+    animation: title-reveal 1.5s ease 0.5s both;
+    opacity: 0;
+  }
+
+  .ending-poem {
+    font-size: clamp(0.8rem, 2vw, 0.95rem);
+    color: var(--mist);
+    line-height: 2.8;
+    letter-spacing: 0.1em;
+    margin: 2.5rem 0;
+    animation: title-reveal 1.5s ease 1.2s both;
+    opacity: 0;
+    font-style: italic;
+  }
+
+  .ending-note {
+    font-size: 0.8rem;
+    color: var(--gold);
+    line-height: 2.2;
+    letter-spacing: 0.1em;
+    font-family: 'Noto Sans KR', sans-serif;
+    animation: title-reveal 1.5s ease 2s both;
+    opacity: 0;
+    max-width: 480px;
+    margin: 0 auto 3rem;
+  }
+
+  .restart-btn {
+    padding: 0.8rem 2.5rem;
+    background: transparent;
+    border: 1px solid rgba(154,111,42,0.4);
+    color: var(--mist);
+    font-family: 'Noto Serif KR', serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    transition: all 0.4s ease;
+    animation: title-reveal 1.5s ease 2.8s both;
+    opacity: 0;
+  }
+  .restart-btn:hover { border-color: var(--rust); color: var(--rust); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--ivory); }
+  ::-webkit-scrollbar-thumb { background: rgba(154,111,42,0.3); }
+
+  /* Sound indicator */
+  .ambient-tag {
+    position: fixed; top: 1.5rem; right: 1.5rem;
+    font-size: 0.65rem;
+    color: rgba(184,146,42,0.4);
+    letter-spacing: 0.2em;
+    font-family: 'Noto Sans KR', sans-serif;
+    z-index: 50;
+    display: none;
+  }
+
+  @media (max-width: 600px) {
+    .chapter-header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ TITLE SCREEN ═══════════════════ -->
+<div id="title-screen">
+  <div class="title-bg"></div>
+  <div class="ink-brush-line"></div>
+  <div class="title-chinese">端宗</div>
+  <div class="title-sub">단종 — 자규의 울음</div>
+  <div class="title-tagline">1441 · 세종 23년 — 1457 · 세조 3년</div>
+  <button class="start-btn" onclick="startGame()">역사의 눈이 되어, 몰입하다</button>
+</div>
+
+<!-- ═══════════════════ GAME SCREEN ═══════════════════ -->
+<div id="game-screen">
+  <div class="game-bg" id="game-bg"></div>
+  <div class="game-container">
+    <div class="chapter-header">
+      <div class="chapter-icon" id="ch-icon"></div>
+      <div class="chapter-meta">
+        <div class="chapter-year" id="ch-year"></div>
+        <div class="chapter-title" id="ch-title"></div>
+        <div class="chapter-location" id="ch-location"></div>
+      </div>
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <div class="scene-block" id="scene-block"></div>
+
+    <div class="choices-section" id="choices-section">
+      <div class="choices-label">— 당신의 선택 —</div>
+      <div id="choices-container"></div>
+      <div class="result-block" id="result-block">
+        <div class="result-label">◈ 결과</div>
+        <div class="result-text" id="result-text"></div>
+      </div>
+      <button class="continue-btn" id="continue-btn">다음으로 나아가다</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ ENDING SCREEN ═══════════════════ -->
+<div id="ending-screen">
+  <div class="game-bg bg-exile" style="background: var(--ivory);"></div>
+  <div class="ending-container">
+    <div class="ending-icon" id="ending-icon"></div>
+    <div class="ending-title" id="ending-title"></div>
+    <div class="ending-poem" id="ending-poem"></div>
+    <div class="ending-note" id="ending-note"></div>
+    <button class="restart-btn" onclick="restartGame()">처음으로 돌아가다</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  GAME DATA
+// ═══════════════════════════════════════════════════════
+const CHAPTERS = [
+  {
+    id: 0,
+    icon: '🌙',
+    year: '세종 23년 · 1441년 7월 24일',
+    title: '비운의 시작',
+    location: '경복궁 자선당 — 새벽 05:00',
+    bg: 'bg-dawn',
+    scene: `
+      <div class="scene-setting">창호지 문틈으로 새벽빛이 스며드는 자선당 안. 방 안에는 갓 해산한 자리의 비릿한 혈향과 이를 억누르려는 향긋한 약재 냄새가 무겁게 뒤섞여 있다.</div>
+      <p class="scene-text">세자 이향(문종)이 떨리는 손으로 비단 강보에 싸인 갓난아이를 조심스레 안아 든다. 아이는 세상의 근심을 모른 채 곤히 잠들어 있다. 백설기처럼 희고 보드라운 두 뺨.</p>
+      <div class="dialogue">
+        <div class="dialogue-speaker">문종 (낮게 읊조리며)</div>
+        <div class="dialogue-text">"...홍위(弘暐)라. 크고 밝게 빛나라는 뜻이다. 네 할바마마께서 지어주신 귀한 이름이란다."</div>
+      </div>
+      <p class="scene-text">홍위가 아비의 목소리에 반응하듯 조막만한 손을 꼼지락거리며 문종의 옷자락을 스친다. 문종은 차마 말을 잇지 못하고 입술을 깨문다.</p>
+      <p class="scene-text">병풍 너머에서 가느다란 목소리가 들려온다. 세자빈 권씨(훗날 현덕왕후)의 목소리다. 산욕열로 이미 몸이 타들어가고 있다.</p>
+      <div class="dialogue">
+        <div class="dialogue-speaker">현덕왕후 (힘겹게)</div>
+        <div class="dialogue-text">"아가... 어미가... 미안하구나... 부디... 강건하게..."</div>
+      </div>
+      <p class="scene-text">현덕왕후의 손이 힘없이 떨어진다. 멈춰버린 숨결. 방 안을 가득 채우던 침묵을 깨고 문종의 오열이 터져 나온다. 놀란 홍위가 자지러지게 울음을 터뜨린다.</p>
+      <div class="emphasis-text">태어나자마자 어미를 잃은 원손의 울음소리가 자선당의 천장을 때리며 궁궐의 새벽을 서글프게 깨운다.</div>
+    `,
+    choices: [
+      {
+        mark: 'A',
+        text: '어미의 죽음 앞에서 울음을 터뜨린다.',
+        result: '갓난아이 홍위는 아무것도 모른다. 그저 배가 고프고, 온기가 그리울 뿐이다. 하지만 이 울음은 훗날 그의 삶 전체를 관통하는 울음의 첫 소절이 될 것이었다. 세종대왕은 손자의 울음을 전해 듣고 한참을 말이 없었다고 전한다.'
+      },
+      {
+        mark: 'B',
+        text: '이 모든 상황이 아기의 일생에 어떤 영향을 미칠지 궁금하다.',
+        result: '어미를 모르고 자란 아이. 젖어미의 품에서 자라난 원손 홍위는 아버지 문종의 각별한 사랑을 받았다. 하지만 그 사랑조차 오래가지 못했다. 문종은 병약했고, 세상은 이미 흔들리고 있었다.'
+      }
+    ]
+  },
+  {
+    id: 1,
+    icon: '🌸',
+    year: '문종 2년 · 1452년 5월',
+    title: '슬픈 보위',
+    location: '경복궁 강녕전',
+    bg: 'bg-spring',
+    scene: `
+      <div class="scene-setting">아바마마(문종)의 병세가 깊어 정전에는 무거운 침묵만이 감돈다. 12살의 세자는 아버지의 침소 곁에서 마른 손을 꼭 쥐고 있다.</div>
+      <p class="scene-text">매캐한 탕약 냄새가 코끝을 찌른다. 창밖엔 소생하는 봄의 기운이 완연한데, 방 안은 죽음의 그림자가 짙게 깔려 있다. 아바마마의 손은 이미 차갑고 힘이 없다.</p>
+      <p class="scene-text">문종은 떨리는 손으로 세자의 손 위에 영의정 황보인과 좌의정 김종서의 손을 겹쳐 올린다. 충신들에게 어린 세자를 맡기는 마지막 당부다.</p>
+      <div class="dialogue">
+        <div class="dialogue-speaker">문종 (가쁜 숨으로)</div>
+        <div class="dialogue-text">"저 어린 세자를... 부디... 부디..."</div>
+      </div>
+      <p class="scene-text">말을 맺지 못하고 눈을 감는다. 세자는 소매가 젖도록 눈물을 흘린다. 하지만 등 뒤에서 느껴지는 수양대군의 서늘한 시선에 몸서리친다. 그 눈빛에는 애도가 없었다.</p>
+      <div class="emphasis-text">열두 살 소년은 이제 조선의 임금이 되었다. 가장 무거운 자리에, 가장 혼자였다.</div>
+    `,
+    choices: [
+      {
+        mark: 'A',
+        text: '"아바마마!" 크게 통곡하며 대신들의 품에 안겨 아이처럼 운다.',
+        result: '황보인과 김종서가 소년 왕을 부축하며 눈물을 훔쳤다. 어린 왕의 통곡은 오히려 신하들의 보호 본능을 깨웠다. "전하를 반드시 지키리라"는 다짐들이 정전에 울려 퍼졌다. 그러나 다짐만으로는 부족했다.'
+      },
+      {
+        mark: 'B',
+        text: '눈물을 닦고 일어서서 수양대군과 눈을 맞추며 정중히 인사를 건넨다.',
+        result: '열두 살 소년왕의 담담한 시선에 수양대군은 잠시 멈칫했다. 그 눈에서 이미 무언가를 읽었을지 모른다. 어린 왕은 두려움을 숨기고 왕의 체통을 지켰지만, 그것이 오히려 숙부의 야심을 자극했다는 것을 알 리 없었다.'
+      }
+    ]
+  },
+  {
+    id: 2,
+    icon: '⚔️',
+    year: '단종 1년 · 1453년 10월',
+    title: '피의 전야 — 계유정난',
+    location: '경복궁 사정전 — 깊은 밤',
+    bg: 'bg-night',
+    scene: `
+      <div class="scene-setting">깊은 밤, 궁궐 밖에서 들려오는 비명과 철퇴 소리에 잠에서 깬다. 수양대군이 '김종서가 모반을 꾀했다'는 명분으로 정변을 일으켰다.</div>
+      <p class="scene-text">촛불이 파르르 떨리며 수양대군의 그림자를 벽면 가득 거대하게 드리운다. 피가 튀어 얼룩진 갑옷. 칼끝에서는 아직 신선한 피가 뚝뚝 떨어져 바닥을 적신다.</p>
+      <p class="scene-text">수양대군은 숨을 몰아쉬며 어린 왕 앞에 무릎을 꿇는다. 그러나 그 눈빛은 충성스러운 신하의 것이 아니었다. 왕위를 이미 삼킨 자의 눈빛이었다.</p>
+      <div class="dialogue">
+        <div class="dialogue-speaker">수양대군</div>
+        <div class="dialogue-text">"전하, 간신 김종서를 처단하였나이다. 이제 이 나라의 기틀을 바로잡으소서."</div>
+      </div>
+      <p class="scene-text">어린 왕은 알고 있었다. 김종서는 아바마마가 자신을 맡긴 충신이었다. 지금 죽은 것은 간신이 아니라 마지막 버팀목이었다.</p>
+      <div class="emphasis-text">13살 소년왕은 옥좌에 앉아 있었지만, 그 순간 이미 왕위를 잃었다.</div>
+    `,
+    choices: [
+      {
+        mark: 'A',
+        text: '"숙부... 어찌 이리 잔인한 일을 하셨소." 떨리는 목소리로 질책한다.',
+        result: '수양대군의 눈빛이 차갑게 굳었다. 어린 왕의 도덕적 질책은 오히려 그에게 빌미를 주었다. "전하께서 정사를 돌볼 힘이 부족하시니 신이 대신하겠나이다." 그 말이 씨앗이 되어 결국 손위 계략으로 이어졌다.'
+      },
+      {
+        mark: 'B',
+        text: '"수고하셨소. 숙부의 충심을 내 어찌 모르겠소." 애써 미소 지으며 피 묻은 손을 잡아준다.',
+        result: '수양대군은 잠시 멈추었다. 어린 왕의 그 미소 속에 무엇이 있는지 알 수 없었다. 일단 목숨은 부지했다. 하지만 이 순간의 굴욕은 어린 왕의 가슴 속 깊이 새겨졌다. 씻을 수 없는 상처로.'
+      }
+    ]
+  },
+  {
+    id: 3,
+    icon: '📜',
+    year: '단종 3년 · 1455년 윤6월',
+    title: '옥새의 무게',
+    location: '경복궁 근정전',
+    bg: 'bg-ceremony',
+    scene: `
+      <div class="scene-setting">더 이상 왕으로서 할 수 있는 일이 없다. 조정은 이미 '세조'를 연호하는 자들로 가득 찼다. 왕위를 내놓아야 하는 운명의 순간.</div>
+      <p class="scene-text">내관들이 흐느끼는 소리가 전각에 울려 퍼진다. 금색 보에 싸인 옥새 상자는 어린 왕의 두 손에 들리기엔 너무나 무겁다. 15세의 봄이었다.</p>
+      <p class="scene-text">수양대군은 당당하게 단 아래 서서 조카가 내려오길 기다리고 있다. 정전 마당에 도열한 군사들의 칼날이 햇빛에 반사되어 눈부시게 번뜩인다.</p>
+      <p class="scene-text">왕은 이제 '상왕'이라는 허울 좋은 이름으로 불리게 될 것이다. 허울 속에 포로의 몸으로.</p>
+      <div class="emphasis-text">왕위를 내어줄 때, 그는 울지 않았다고 전한다. 이미 눈물도 말라 있었다.</div>
+    `,
+    choices: [
+      {
+        mark: 'A',
+        text: '직접 수양대군에게 걸어가 단호하게 옥새를 건넨다.',
+        result: '군사들이 숨을 죽였다. 어린 왕이 당당히 걸어 내려와 옥새를 건네는 그 모습에 숙연함이 흘렀다. 눈물이 많았다. 수양대군조차 잠시 고개를 숙였다. 마지막 왕의 자존심. 그것만큼은 빼앗기지 않았다.'
+      },
+      {
+        mark: 'B',
+        text: '옥새를 내려놓고 뒤도 돌아보지 않은 채 뒷문으로 빠져나간다.',
+        result: '군사들 사이로 소년의 그림자가 사라졌다. 아무도 막지 않았다. 아무도 뒤따르지 않았다. 그것이 더 잔인했다. 왕이었던 자리에는 빈 옥좌만 남았고, 옥좌는 곧 다른 이로 채워졌다.'
+      }
+    ]
+  },
+  {
+    id: 4,
+    icon: '⛈️',
+    year: '세조 2년 · 1456년 6월',
+    title: '단종 복위의 실패',
+    location: '창덕궁',
+    bg: 'bg-rain',
+    scene: `
+      <div class="scene-setting">성삼문, 박팽년 등 사육신이 상왕을 다시 왕위로 올리려던 계획이 밀고로 발각된다.</div>
+      <p class="scene-text">장대비가 쏟아지는 창덕궁의 밤. 충직했던 신하들이 거열형에 처해지고 있다는 소식이 들려온다. 이름 하나씩을 읊조릴 때마다 가슴이 무너진다. 성삼문, 박팽년, 이개, 하위지, 류성원, 유응부.</p>
+      <p class="scene-text">세조가 호통치며 들이닥친다.</p>
+      <div class="dialogue">
+        <div class="dialogue-speaker">세조 (분노하여)</div>
+        <div class="dialogue-text">"상왕도 이 모의에 가담했는가!"</div>
+      </div>
+      <p class="scene-text">창호지 너머로 비치는 거친 빗줄기. 번개가 치면 신하들의 이름이 얼굴처럼 어른거린다. 자신 때문에 죽어가는 이들이었다.</p>
+      <div class="emphasis-text">사육신은 죽었다. 그들의 죽음은 충절의 이름으로 역사에 남겠지만, 살아남은 자의 슬픔은 무엇으로 이름 붙여야 할까.</div>
+    `,
+    choices: [
+      {
+        mark: 'A',
+        text: '"내가 시킨 일이니 나를 죽이고 그들은 살려주시오." 모든 책임을 지고 맞선다.',
+        result: '세조는 잠시 굳었다. 어린 상왕의 목소리에는 두려움이 없었다. 하지만 그것은 받아들여지지 않았다. 신하들은 죽었고, 상왕은 더욱 깊은 감시 속에 갇혔다. 대의를 택한 자의 결말은 더 큰 고독이었다.'
+      },
+      {
+        mark: 'B',
+        text: '"나는 아무것도 몰랐소. 제발 목숨만은..." 바닥에 엎드려 자비를 구한다.',
+        result: '거짓이었다. 그는 알고 있었다. 하지만 살아야 했다. 왜인지는 스스로도 몰랐다. 훗날 그 굴욕의 밤을 떠올릴 때마다, 죽은 신하들의 이름이 파도처럼 밀려왔다.'
+      }
+    ]
+  },
+  {
+    id: 5,
+    icon: '🌊',
+    year: '세조 3년 · 1457년 10월',
+    title: '자규의 슬픈 노래',
+    location: '강원도 영월 청령포',
+    bg: 'bg-exile',
+    scene: `
+      <div class="scene-setting">서강(西江)의 푸른 물줄기가 앞을 가로막고, 뒤로는 험준한 절벽이 솟은 유배지. '노산군'으로 강등되어 고립된 17세의 소년.</div>
+      <p class="scene-text">저물어가는 가을 햇살이 청령포의 소나무 숲 사이로 길게 늘어진다. 금부도사 왕방연이 차마 사약을 내밀지 못하고 강가를 향해 엎드려 울고 있다.</p>
+      <p class="scene-text">허름한 초가 방에 앉아 소쩍새(자규)의 울음소리를 듣는다. 한때 만백성의 어버이였던 소년은 거친 삼베옷을 입고 자신의 마지막을 직감한다.</p>
+      <p class="scene-text">이상하게도 두렵지 않았다. 태어나자마자 어미를 잃고, 어린 나이에 아비를 잃고, 왕위를 잃고, 신하를 잃었다. 이제 잃을 것이 없었다.</p>
+      <div class="emphasis-text">소쩍새는 밤마다 울었다. 그 울음이 자신의 울음 같았다.</div>
+    `,
+    choices: [
+      {
+        mark: 'A',
+        text: '"도사는 울지 마라. 이것이 나의 운명이다." 담담하게 사발을 들어 마신다.',
+        result: '왕방연은 차마 고개를 들지 못했다. 돌아오는 길에 그가 남긴 시조 한 구절: "천만리 머나먼 길에 고운 님 여의옵고, 내 마음 둘 데 없어 냇가에 앉았으니, 저 물도 내 안 같아서 울어 밤길 예놋다." 금부도사조차 흐느꼈던 그 마지막 모습은 조선의 역사 속에 영원히 남았다.',
+        isEnding: true,
+        endingType: 'noble'
+      },
+      {
+        mark: 'B',
+        text: '한양 쪽을 향해 세 번 절하며, 할아버지와 아버지를 그리워하는 시를 남긴다.',
+        result: '그가 남긴 시조 한 구절: "자규야 울지 마라, 네 울음 슬프구나. 네 울음 슬프더니 나의 귀에 들리는다." 소쩍새야 울지 마라. 그러나 소쩍새도, 어린 왕도, 그 밤 영월의 강가도 모두 울었다. 그의 넋은 자규새가 되어 영월의 하늘을 날았다고 전한다.',
+        isEnding: true,
+        endingType: 'poetic'
+      },
+      {
+        mark: 'C',
+        text: '"도사야, 사약은 필요 없다. 나는 이미 마음을 정하였다." 엄흥도를 불러 마지막을 함께해 달라 조용히 부탁한다.',
+        result: '엄흥도는 눈물을 감추지 못했다. 어린 왕은 오히려 그를 다독였다. "울지 마라. 이것이 내가 택한 길이다." 강물 소리와 소쩍새 울음 속에, 단종은 두려움 없이 마지막을 맞이했다. 훗날 《단종실록》에는 짧게 기록되었고, 그날 청령포에서 무슨 일이 있었는지는 강가의 바람만이 알 뿐이었다.',
+        isEnding: true,
+        endingType: 'bowstring'
+      }
+    ]
+  }
+];
+
+const ENDINGS = {
+  noble: {
+    icon: '🕊️',
+    title: '고결한 최후',
+    poem: `"도사는 울지 마라\n이것이 나의 운명이다."\n\n— 단종, 1457년 가을 영월에서`,
+    note: `단종 이홍위 (1441–1457). 향년 17세.\n조선 제6대 국왕, 재위 1452–1455.\n\n1698년 숙종 24년, 왕으로 복위되어 '단종'이라는 묘호를 받았다.\n그의 어머니 현덕왕후도 함께 복위되었다.\n\n영월 장릉(莊陵)에 잠들다.`
+  },
+  poetic: {
+    icon: '🐦',
+    title: '자규의 노래',
+    poem: `자규야 울지 마라\n네 울음 슬프구나.\n네 울음 슬프더니\n나의 귀에 들리는다.\n\n— 단종의 시조`,
+    note: `단종 이홍위 (1441–1457). 향년 17세.\n조선 제6대 국왕, 재위 1452–1455.\n\n민간 전설에는 단종의 넋이 소쩍새가 되어\n영월 청령포 하늘을 날았다고 전한다.\n\n1698년 숙종 24년, 왕으로 복위되어 '단종'이라는 묘호를 받았다.`
+  },
+  bowstring: {
+    icon: '🏹',
+    title: '청령포의 마지막 밤',
+    poem: `"울지 마라.\n이것이 내가 택한 길이다."\n\n강물은 흐르고, 소쩍새는 울고,\n어린 왕은 두려움 없이 밤을 건넜다.\n\n— 단종, 1457년 가을 영월 청령포에서`,
+    note: `단종 이홍위 (1441–1457). 향년 17세.\n조선 제6대 국왕, 재위 1452–1455.\n\n《단종실록》에는 짧게 기록되었으나, 그날 청령포에서\n무슨 일이 있었는지는 역사 속에 온전히 전해지지 않는다.\n\n1698년 숙종 24년, 왕으로 복위되어 '단종'이라는 묘호를 받았다.\n영월 장릉(莊陵)에 잠들다.`
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════════════
+let currentChapter = 0;
+let selectedChoice = null;
+let gameChoices = [];
+
+// ═══════════════════════════════════════════════════════
+//  PARTICLES
+// ═══════════════════════════════════════════════════════
+function createParticles() {
+  const ts = document.getElementById('title-screen');
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.cssText = `
+      left: ${Math.random() * 100}%;
+      bottom: ${Math.random() * 30}%;
+      animation-duration: ${3 + Math.random() * 5}s;
+      animation-delay: ${Math.random() * 4}s;
+      --drift: ${(Math.random() - 0.5) * 60}px;
+      width: ${1 + Math.random() * 2}px;
+      height: ${1 + Math.random() * 2}px;
+    `;
+    ts.appendChild(p);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  START GAME
+// ═══════════════════════════════════════════════════════
+function startGame() {
+  const ts = document.getElementById('title-screen');
+  ts.classList.add('fade-out');
+  setTimeout(() => {
+    ts.style.display = 'none';
+    const gs = document.getElementById('game-screen');
+    gs.classList.add('active');
+    loadChapter(0);
+  }, 1600);
+}
+
+// ═══════════════════════════════════════════════════════
+//  LOAD CHAPTER
+// ═══════════════════════════════════════════════════════
+function loadChapter(idx) {
+  currentChapter = idx;
+  selectedChoice = null;
+  const ch = CHAPTERS[idx];
+
+  // Background
+  const bg = document.getElementById('game-bg');
+  bg.className = 'game-bg ' + ch.bg;
+
+  // Header
+  document.getElementById('ch-icon').textContent = ch.icon;
+  document.getElementById('ch-year').textContent = ch.year;
+  document.getElementById('ch-title').textContent = ch.title;
+  document.getElementById('ch-location').textContent = ch.location;
+
+  // Progress bar
+  const pb = document.getElementById('progress-bar');
+  pb.innerHTML = '';
+  CHAPTERS.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'progress-dot' +
+      (i < idx ? ' done' : i === idx ? ' current' : '');
+    pb.appendChild(dot);
+  });
+
+  // Scene text
+  document.getElementById('scene-block').innerHTML = ch.scene;
+
+  // Choices
+  const cc = document.getElementById('choices-container');
+  cc.innerHTML = '';
+  ch.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<span class="choice-mark">${c.mark}.</span>${c.text}`;
+    btn.onclick = () => selectChoice(i);
+    cc.appendChild(btn);
+  });
+
+  // Reset result
+  document.getElementById('result-block').classList.remove('show');
+  document.getElementById('result-block').style.display = 'none';
+  const cb = document.getElementById('continue-btn');
+  cb.classList.remove('show');
+  cb.onclick = null;
+
+  // Re-animate
+  const sb = document.getElementById('scene-block');
+  const cs = document.getElementById('choices-section');
+  sb.style.animation = 'none';
+  cs.style.animation = 'none';
+  sb.offsetHeight; cs.offsetHeight;
+  sb.style.animation = '';
+  cs.style.animation = '';
+
+  const header = document.querySelector('.chapter-header');
+  header.style.animation = 'none';
+  header.offsetHeight;
+  header.style.animation = '';
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════════════════
+//  SELECT CHOICE
+// ═══════════════════════════════════════════════════════
+function selectChoice(idx) {
+  if (selectedChoice !== null) return;
+  selectedChoice = idx;
+  gameChoices.push(idx);
+
+  const ch = CHAPTERS[currentChapter];
+  const choice = ch.choices[idx];
+
+  // Highlight chosen, dim others
+  const btns = document.querySelectorAll('.choice-btn');
+  btns.forEach((btn, i) => {
+    if (i === idx) {
+      btn.style.borderColor = 'var(--rust)';
+      btn.style.borderLeftWidth = '3px';
+      btn.style.color = 'var(--ink)';
+      btn.style.background = 'rgba(122,50,32,0.08)';
+    } else {
+      btn.style.opacity = '0.35';
+      btn.style.cursor = 'default';
+    }
+    btn.onclick = null;
+  });
+
+  // Show result
+  const rb = document.getElementById('result-block');
+  rb.style.display = 'block';
+  document.getElementById('result-text').textContent = choice.result;
+  setTimeout(() => rb.classList.add('show'), 50);
+
+  // Continue button
+  const cb = document.getElementById('continue-btn');
+  setTimeout(() => {
+    cb.classList.add('show');
+    if (choice.isEnding) {
+      cb.textContent = '최후를 맞이하다 ';
+      cb.onclick = () => showEnding(choice.endingType);
+    } else if (currentChapter < CHAPTERS.length - 1) {
+      cb.textContent = '다음으로 나아가다 ';
+      cb.onclick = () => {
+        loadChapter(currentChapter + 1);
+      };
+    } else {
+      cb.textContent = '이야기가 끝났다 ';
+      cb.onclick = () => showEnding('noble');
+    }
+  }, 800);
+
+  // Scroll to result
+  setTimeout(() => {
+    rb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 200);
+}
+
+// ═══════════════════════════════════════════════════════
+//  SHOW ENDING
+// ═══════════════════════════════════════════════════════
+function showEnding(type) {
+  const gs = document.getElementById('game-screen');
+  gs.classList.remove('active');
+  gs.style.display = 'none';
+
+  const es = document.getElementById('ending-screen');
+  es.classList.add('active');
+
+  const ending = ENDINGS[type];
+  document.getElementById('ending-icon').textContent = ending.icon;
+  document.getElementById('ending-title').textContent = ending.title;
+  document.getElementById('ending-poem').textContent = ending.poem;
+  document.getElementById('ending-note').textContent = ending.note;
+
+  window.scrollTo({ top: 0 });
+}
+
+// ═══════════════════════════════════════════════════════
+//  RESTART
+// ═══════════════════════════════════════════════════════
+function restartGame() {
+  gameChoices = [];
+  currentChapter = 0;
+
+  const es = document.getElementById('ending-screen');
+  es.classList.remove('active');
+
+  const gs = document.getElementById('game-screen');
+  gs.style.display = 'block';
+  gs.classList.add('active');
+
+  loadChapter(0);
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+createParticles();
+</script>
+</body>
+</html>
